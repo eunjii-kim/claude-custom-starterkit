@@ -31,16 +31,25 @@ backend/app/schemas/user_preference.py Pydantic 요청/응답 스키마
 ## frontend/ (Next.js)
 
 ```
-frontend/src/app/layout.tsx      루트 레이아웃. Providers로 전체 페이지를 감쌈
-frontend/src/app/providers.tsx   TanStack Query의 QueryClientProvider ('use client' 필요 — React Context는 서버 컴포넌트에서 직접 못 씀)
-frontend/src/app/dashboard/page.tsx  예시 대시보드 페이지. apiFetch로 백엔드 /api/health 조회, TanStack Table로 예시 데이터 렌더링
-frontend/src/app/dashboard/columns.tsx  대시보드 테이블의 컬럼 정의 (실제 데이터 스키마에 맞게 교체)
-frontend/src/lib/api-client.ts   백엔드 호출용 공용 fetch 래퍼 (NEXT_PUBLIC_API_URL 사용)
-frontend/src/lib/logger.ts       pino 기반 로거 (console.log 대체)
-frontend/src/components/ui/*     shadcn/ui 컴포넌트 (button, card, table, input, badge)
+frontend/src/app/layout.tsx            루트 레이아웃. Providers로 전체 페이지를 감쌈, suppressHydrationWarning(next-themes 요구사항)
+frontend/src/app/providers.tsx         ThemeProvider(next-themes) → QueryClientProvider → TooltipProvider → Toaster(sonner) 순으로 감싸는 전역 프로바이더
+frontend/src/app/(dashboard)/layout.tsx      AppShell(사이드바+상단바)을 적용하는 라우트 그룹 레이아웃
+frontend/src/app/(dashboard)/dashboard/*     예시 대시보드 페이지 (StatCard, DataTable, ConfirmDialog 사용 예시)
+frontend/src/app/(dashboard)/settings/*      예시 설정 페이지 (form/* 어댑터 + zod 검증 사용 예시)
+frontend/src/config/nav.ts             사이드바 메뉴 데이터. 새 프로젝트에서 재사용할 때 이 파일만 교체
+frontend/src/lib/api-client.ts         백엔드 호출용 공용 fetch 래퍼 (NEXT_PUBLIC_API_URL 사용)
+frontend/src/lib/logger.ts             pino 기반 로거 (console.log 대체)
+frontend/src/lib/toast.ts              sonner 토스트 문구 톤을 통일하는 래퍼
+frontend/src/components/ui/*           Layer 0 — shadcn CLI 산출물 (Base UI 기반, Radix 아님)
+frontend/src/components/form/*         Layer 1A — react-hook-form + Field 어댑터
+frontend/src/components/patterns/*     Layer 1B — data-table, stat-card, confirm-dialog 등 재사용 UI 패턴
+frontend/src/components/layout/*       Layer 2 — AppShell, 사이드바, 상단바 등 레이아웃 셸
 ```
 
-**연결 순서**: `layout.tsx`가 모든 페이지를 `providers.tsx`로 감싸 TanStack Query를 어디서든 쓸 수 있게 함 → 각 페이지(`dashboard/page.tsx`)는 `useQuery` + `lib/api-client.ts`로 백엔드 데이터를 가져옴 → `components/ui`의 shadcn 컴포넌트로 화면을 그림.
+컴포넌트 계층 구조(Layer 0~2)와 새 컴포넌트를 어디에 둘지에 대한 판단 기준은
+[frontend/src/components/README.md](./frontend/src/components/README.md)를 참고하세요.
+
+**연결 순서**: `layout.tsx`가 모든 페이지를 `providers.tsx`로 감싸 다크모드/TanStack Query/토스트를 어디서든 쓸 수 있게 함 → `(dashboard)/layout.tsx`가 `layout/app-shell.tsx`로 사이드바+상단바를 적용 → 각 페이지는 `useQuery` + `lib/api-client.ts`로 백엔드 데이터를 가져오고 `components/patterns`(DataTable, StatCard 등)와 `components/form`(TextField 등)으로 화면을 그림.
 
 ## 루트 파일
 
